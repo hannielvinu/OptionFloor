@@ -76,9 +76,29 @@ def market_summary():
     return {"symbol": ft.get("symbol"), "mark": engine.num(ft.get("mark_price")),
             "bid": engine.num(q.get("best_bid")), "ask": engine.num(q.get("best_ask")),
             "change_24h": engine.num(ft.get("mark_change_24h")),
+            "high_24h": engine.num(ft.get("high")), "low_24h": engine.num(ft.get("low")),
+            "volume_usd": engine.num(ft.get("turnover_usd")), "oi_usd": engine.num(ft.get("oi_value_usd")),
+            "funding": engine.num(ft.get("funding_rate")),
             "fut_fee_rate": engine.num(m["fut_product"].get("taker_commission_rate")),
             "options_live": len(m["opt_tickers"]), "expiries": expiries[:12],
             "fetched_at": m["fetched_at"], "stale": m.get("stale", False), "history": hist}
+
+
+def _book(p):
+    """Usable floors on the chosen expiry, nearest strikes first: the 'floor book'."""
+    if not p.candidates:
+        return []
+    exp = p.best.expiry if p.best else min(c.expiry for c in p.candidates)
+    rows = [c for c in p.candidates if c.expiry == exp]
+    rows = sorted(rows, key=lambda c: abs(c.strike - p.entry))[:14]
+    rows.sort(key=lambda c: -c.strike)
+    out = []
+    for c in rows:
+        j = engine.floor_json(c, p)
+        j["fits"] = c.size_btc > 0
+        j["chosen"] = bool(p.best) and c.symbol == p.best.symbol
+        out.append(j)
+    return out
 
 
 @app.post("/api/plan")
@@ -94,10 +114,29 @@ def plan(body: PlanIn):
            "floor": engine.floor_json(p.best, p) if p.best else None,
            "alternatives": [engine.floor_json(a, p) for a in p.alternatives],
            "proof": engine.proof(p, candles), "delta_value": engine.delta_value(p, body.trades_per_month),
-           "orders": engine.order_legs(p), "fetched_at": m["fetched_at"], "stale": m.get("stale", False)}
+           "orders": engine.order_legs(p), "book": _book(p),
+           "fetched_at": m["fetched_at"], "stale": m.get("stale", False)}
     out["explanation"] = explain(p) if body.explain else {"text": engine.template_text(p), "source": "rules"}
     out["ms"] = int((time.time() - t0) * 1000)
     return out
+
+
+@app.get("/api/candles")
+def candles(res: str = "1h"):
+    if res not in delta.RES:
+        raise HTTPException(400, "res must be 1h, 4h or 1d")
+    try:
+        return {"res": res, "rows": delta.chart_candles(res)}
+    except delta.DeltaError as e:
+        raise HTTPException(503, str(e))
+
+
+@app.get("/api/strip")
+def strip():
+    try:
+        return {"rows": delta.perps()}
+    except delta.DeltaError as e:
+        raise HTTPException(503, str(e))
 
 
 @app.get("/api/key")

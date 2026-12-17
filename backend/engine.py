@@ -86,6 +86,7 @@ class Plan:
     reason: str = ""
     screened: dict = field(default_factory=dict)
     picked: bool = False
+    candidates: list = field(default_factory=list)
 
     @property
     def size(self):
@@ -157,7 +158,7 @@ def decide(market: dict, inp: Inputs, now: datetime | None = None, pick: str | N
     fits = sorted((f for f in floors if f.size_btc > 0),
                   key=lambda f: (-f.size_btc, f.hedge_cost, f.worst_loss))
     plan = Plan("BLOCK", inp, entry, spot, fp.get("symbol", "BTCUSD"), fut_cv, fut_rate, fut_fees, step,
-                screened=screened)
+                screened=screened, candidates=floors)
     if fits:
         if pick:
             chosen = next((f for f in fits if f.symbol == pick), None)

@@ -137,3 +137,28 @@ def send_legs(legs):
     code, res = signed("POST", "/v2/orders", body=legs[1]["body"])
     log.append({"leg": "trade", "http": code, "response": res})
     return log
+
+
+def perps(n=10):
+    def load():
+        rows = _get("/v2/tickers", {"contract_types": "perpetual_futures"})
+        rows.sort(key=lambda t: -float(t.get("turnover_usd") or 0))
+        return {"rows": [{"symbol": t["symbol"], "mark": float(t.get("mark_price") or 0),
+                          "change": float(t.get("mark_change_24h") or 0)} for t in rows[:n]]}
+    return _cached("perps", 30, load)["rows"]
+
+
+RES = {"1h": 3600, "4h": 14400, "1d": 86400}
+
+
+def chart_candles(res="1h", count=96):
+    step = RES.get(res, 3600)
+
+    def load():
+        end = int(time.time())
+        rows = _get("/v2/history/candles", {"resolution": res, "symbol": FUT_SYMBOL,
+                                           "start": end - step * count, "end": end})
+        rows.sort(key=lambda c: c["time"])
+        return {"rows": [{"t": int(c["time"]), "o": float(c["open"]), "h": float(c["high"]),
+                          "l": float(c["low"]), "c": float(c["close"])} for c in rows]}
+    return _cached("chart_" + res, 30, load)["rows"]
