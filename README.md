@@ -58,7 +58,18 @@ Tests: `python -m pytest -q tests`.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hannielvinu/TailLight)
 
-Deploy: `render.yaml` (Render) or `Dockerfile` (any host; for signed orders, a Mumbai server with a static IP added to your Delta key).
+Deploy:
+- **Market data and decisions:** the Render button above, or `Dockerfile` on any host.
+- **Signed orders (your Delta key):** Delta accepts a trading key only from a whitelisted IP. Run it on a Mumbai (ap-south-1) server with a fixed IP and add that IP to the key:
+```bash
+sudo apt-get update && sudo apt-get install -y docker.io git
+git clone https://github.com/hannielvinu/TailLight.git && cd TailLight
+sudo docker build -t taillight .
+sudo docker run -d --restart always -p 80:8000 --name taillight \
+  -e DELTA_API_KEY=your_key -e DELTA_API_SECRET=your_secret -e GROQ_API_KEY=your_groq_key \\
+  -e SEND_PIN=your_pin taillight
+```
+Orders go to Delta's testnet by default (`DELTA_TRADE_URL`), so a demo key with test funds places real orders without real money. Because testnet has its own option book, the server plans the orders again on that book before sending, so every symbol exists where it is sent. `MAX_SEND_BTC` (default 0.01) and an optional `SEND_PIN` keep a public link safe.
 
 ## Code map
 `backend/engine.py` decision engine · `backend/delta.py` Delta client, cache and signed orders · `backend/explain.py` explanation with number guard · `backend/main.py` API · `web/` the page · `tests/` engine tests.
