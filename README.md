@@ -54,7 +54,11 @@ cd backend && uvicorn main:app --port 8000
 ```
 Open http://localhost:8000. Optional settings are in `.env.example`: `DELTA_API_KEY` / `DELTA_API_SECRET` to verify your key and send the two orders, and `GROQ_API_KEY` for model-written explanations.
 
-Tests: `python -m pytest -q tests`. Deploy: `render.yaml` (Render) or `Dockerfile` (any host; for signed orders, a Mumbai server with a static IP added to your Delta key).
+Tests: `python -m pytest -q tests`.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hannielvinu/TailLight)
+
+Deploy: `render.yaml` (Render) or `Dockerfile` (any host; for signed orders, a Mumbai server with a static IP added to your Delta key).
 
 ## Code map
 `backend/engine.py` decision engine · `backend/delta.py` Delta client, cache and signed orders · `backend/explain.py` explanation with number guard · `backend/main.py` API · `web/` the page · `tests/` engine tests.
