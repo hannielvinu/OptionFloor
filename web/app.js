@@ -74,7 +74,7 @@ async function runPlan(withExplain) {
 function render(p) {
   const inp = p.inputs, f = p.floor;
   $("decision").classList.remove("updating");
-  const map = { FULL_FLOOR: ["full", "✓ Full floor"], SMART_MIX: ["mix", "◐ Smart mix"], BLOCK: ["block", "✕ Blocked"] };
+  const map = { FULL_FLOOR: ["full", "● Full floor"], SMART_MIX: ["mix", "● Smart mix"], BLOCK: ["block", "● Blocked"] };
   const [cls, label] = map[p.state];
   $("badge").className = "badge " + cls; $("badge").textContent = label;
   $("fresh").textContent = `${p.stale ? "last good data" : "live"} · ${new Date(p.fetched_at).toLocaleTimeString()} · ${p.ms} ms`;
