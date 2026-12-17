@@ -1,6 +1,7 @@
 """Taillight Option Floor: web API and static front end."""
 from __future__ import annotations
 
+import os
 import threading
 import time
 from pathlib import Path
@@ -44,6 +45,11 @@ class PlanIn(BaseModel):
     trades_per_month: int = Field(20, ge=1, le=1000)
     explain: bool = True
     pick: str | None = None
+    pin: str = ""
+
+
+MAX_SEND_BTC = float(os.getenv("MAX_SEND_BTC", "0.01"))   # cap on what a public demo link can send
+SEND_PIN = os.getenv("SEND_PIN", "").strip()             # optional: require a PIN to send orders
 
 
 def _plan(body: PlanIn):
@@ -147,13 +153,28 @@ def key():
 @app.post("/api/execute")
 def execute(body: PlanIn):
     _, p = _plan(body)
+    note = ""
+    if delta.keys() and delta.TRADE_URL != delta.DATA_URL:
+        # Orders must name options that exist where they are sent, so plan again on that venue's own book.
+        try:
+            m = delta.market(base=delta.TRADE_URL)
+        except delta.DeltaError as e:
+            raise HTTPException(503, str(e))
+        p = engine.decide(m, p.inputs, pick=body.pick)
+        note = "Planned again on the order venue's own option book: " + (
+            f"{p.best.symbol}, {p.best.size_btc:g} BTC, worst case ₹{p.best.worst_loss * p.inputs.usd_inr:,.0f}." if p.best else "nothing fits there.")
     legs = engine.order_legs(p)
     if not legs:
-        return {"sent": False, "message": "Blocked plans place no orders.", "log": []}
+        return {"sent": False, "message": " ".join(x for x in ["Blocked plans place no orders.", note] if x), "log": []}
     if not delta.keys():
         return {"sent": False, "message": "No API key on the server: orders shown ready to send.", "log": [],
                 "orders": legs}
-    return {"sent": True, "endpoint": delta.TRADE_URL, "log": delta.send_legs(legs)}
+    if SEND_PIN and body.pin.strip() != SEND_PIN:
+        return {"sent": False, "need_pin": True, "message": "Enter the demo PIN to send real orders.", "log": [], "orders": legs}
+    if p.best.size_btc > MAX_SEND_BTC + 1e-9:
+        return {"sent": False, "message": f"This demo server sends at most {MAX_SEND_BTC:g} BTC. Lower the size to send.",
+                "log": [], "orders": legs}
+    return {"sent": True, "endpoint": delta.TRADE_URL, "note": note, "log": delta.send_legs(legs)}
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")
