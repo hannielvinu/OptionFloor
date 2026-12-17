@@ -66,7 +66,7 @@ sudo apt-get update && sudo apt-get install -y docker.io git
 git clone https://github.com/hannielvinu/TailLight.git && cd TailLight
 sudo docker build -t taillight .
 sudo docker run -d --restart always -p 80:8000 --name taillight \
-  -e DELTA_API_KEY=your_key -e DELTA_API_SECRET=your_secret -e GROQ_API_KEY=your_groq_key \\
+  -e DELTA_API_KEY=your_key -e DELTA_API_SECRET=your_secret -e GROQ_API_KEY=your_groq_key \
   -e SEND_PIN=your_pin taillight
 ```
 Orders go to Delta's testnet by default (`DELTA_TRADE_URL`), so a demo key with test funds places real orders without real money. Because testnet has its own option book, the server plans the orders again on that book before sending, so every symbol exists where it is sent. `MAX_SEND_BTC` (default 0.01) and an optional `SEND_PIN` keep a public link safe.
