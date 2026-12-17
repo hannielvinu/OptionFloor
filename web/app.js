@@ -271,14 +271,20 @@ async function checkKey() {
     toast(k.ok ? `API key verified with Delta` : k.message);
   } catch (e) { toast("Key check failed: " + e.message); }
 }
-async function send() {
+async function send(pin = "") {
   const b = $("send"); b.disabled = true; const old = b.textContent; b.textContent = "Sending…";
   setTab("plan");
   try {
-    const r = await api("/api/execute", inputs());
+    const r = await api("/api/execute", { ...inputs(), pin });
+    if (r.need_pin && !pin) {
+      b.textContent = old; b.disabled = false;
+      const v = window.prompt(r.message);
+      if (v) send(v);
+      return;
+    }
     $("log").hidden = false;
     if (r.sent) {
-      $("log").textContent = r.log.map((l) => `${l.leg.toUpperCase()} · HTTP ${l.http ?? "-"}\n${JSON.stringify(l.response, null, 1)}`).join("\n\n");
+      $("log").textContent = (r.note ? r.note + "\n\n" : "") + r.log.map((l) => `${l.leg.toUpperCase()} · HTTP ${l.http ?? "-"}\n${JSON.stringify(l.response, null, 1)}`).join("\n\n");
       const st = (id, l) => { const el = $(id); if (!el || !l) return; const ok = l.http === 200; el.className = "pill-s " + (ok ? "ps-ok" : "ps-bad"); el.textContent = ok ? "accepted" : l.http ? "rejected" : "not sent"; };
       st("st-floor", r.log[0]); st("st-trade", r.log[1]);
       toast("Sent to Delta. Responses are in the order plan.");
@@ -327,7 +333,7 @@ $("ai-chip").addEventListener("click", openAI);
 $("nav-ai").addEventListener("click", (e) => { e.preventDefault(); openAI(); });
 $("key-chip").addEventListener("click", checkKey);
 $("nav-key").addEventListener("click", (e) => { e.preventDefault(); checkKey(); });
-$("send").addEventListener("click", send);
+$("send").addEventListener("click", () => send());
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") toast("This prototype protects BTC trades on Delta. The same engine works for ETH options next."); });
 
 fmtLimit(); mark("#size-p button", "v", 0.05); tick();
