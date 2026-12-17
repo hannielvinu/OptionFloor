@@ -42,17 +42,22 @@ def explain(plan: Plan, timeout: float = 4.0):
     f, alts = facts(plan), _alts(plan)
     prompt = ("You explain a trading safety decision to a first-time trader in India, in 3 short, warm sentences. "
               "Use ONLY numbers that appear in the data, written exactly as given. Never invent a number. "
+              "How the engine chose: it keeps the largest trade size that fits the limit and the floor-cost cap, then the "
+              "cheapest floor; the alternatives are smaller or cost more. "
               "Say why this choice beats the alternatives, and whether the protection is cheap or expensive. "
-              "Write rupee amounts with the ₹ sign.\n"
+              "Write rupee amounts with the ₹ sign and Indian commas (₹4,703). Call the decision Full floor, Smart mix "
+              "or Blocked, never the code. Plain text only: no markdown, no bold, no lists.\n"
               f"DATA: {json.dumps(f, ensure_ascii=False)}\nALTERNATIVES: {json.dumps(alts, ensure_ascii=False)}")
     try:
         r = requests.post("https://api.groq.com/openai/v1/chat/completions", timeout=timeout,
                           headers={"Authorization": f"Bearer {key}"},
-                          json={"model": os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
-                                "temperature": 0.2, "max_tokens": 180,
+                          json={"model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+                                "temperature": 0.2, "max_tokens": 700, "reasoning_effort": "low",
                                 "messages": [{"role": "user", "content": prompt}]})
         r.raise_for_status()
-        text = r.json()["choices"][0]["message"]["content"].strip()
+        text = r.json()["choices"][0]["message"]["content"].replace("**", "").replace("\u202f", " ").strip()
+        if not text:
+            raise ValueError("empty reply")
     except Exception:
         return {"text": base, "source": "rules"}
     allowed = numbers(json.dumps(f) + json.dumps(alts)) | {1.0, 2.0, 3.0}
