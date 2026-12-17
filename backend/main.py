@@ -43,6 +43,7 @@ class PlanIn(BaseModel):
     cost_cap: float = Field(0.30, gt=0, le=1)
     trades_per_month: int = Field(20, ge=1, le=1000)
     explain: bool = True
+    pick: str | None = None
 
 
 def _plan(body: PlanIn):
@@ -51,7 +52,7 @@ def _plan(body: PlanIn):
     except delta.DeltaError as e:
         raise HTTPException(503, str(e))
     inp = engine.Inputs(body.side, body.size_btc, body.max_loss_inr, body.usd_inr, body.hold_hours, body.cost_cap)
-    return m, engine.decide(m, inp)
+    return m, engine.decide(m, inp, pick=body.pick)
 
 
 @app.get("/api/health")
@@ -68,12 +69,16 @@ def market_summary():
     ft = m["fut_ticker"]
     q = ft.get("quotes") or {}
     expiries = sorted({p["settlement_time"] for p in m["opt_products"].values()})
+    try:
+        hist = [{"t": int(c["time"]), "c": engine.num(c["close"])} for c in sorted(delta.candles(), key=lambda c: c["time"])][-60:]
+    except delta.DeltaError:
+        hist = []
     return {"symbol": ft.get("symbol"), "mark": engine.num(ft.get("mark_price")),
             "bid": engine.num(q.get("best_bid")), "ask": engine.num(q.get("best_ask")),
             "change_24h": engine.num(ft.get("mark_change_24h")),
             "fut_fee_rate": engine.num(m["fut_product"].get("taker_commission_rate")),
             "options_live": len(m["opt_tickers"]), "expiries": expiries[:12],
-            "fetched_at": m["fetched_at"], "stale": m.get("stale", False)}
+            "fetched_at": m["fetched_at"], "stale": m.get("stale", False), "history": hist}
 
 
 @app.post("/api/plan")
@@ -85,7 +90,7 @@ def plan(body: PlanIn):
     except delta.DeltaError:
         candles = []
     out = {"state": p.state, "reason": p.reason, "entry": p.entry, "spot": p.spot, "step": p.step,
-           "inputs": vars(p.inputs), "screened": p.screened,
+           "inputs": vars(p.inputs), "screened": p.screened, "picked": p.picked,
            "floor": engine.floor_json(p.best, p) if p.best else None,
            "alternatives": [engine.floor_json(a, p) for a in p.alternatives],
            "proof": engine.proof(p, candles), "delta_value": engine.delta_value(p, body.trades_per_month),

@@ -85,6 +85,7 @@ class Plan:
     alternatives: list = field(default_factory=list)
     reason: str = ""
     screened: dict = field(default_factory=dict)
+    picked: bool = False
 
     @property
     def size(self):
@@ -96,7 +97,7 @@ def option_fee_per_btc(spot, premium, rate, premium_cap):
     return min(rate * spot, premium_cap * premium) * (1 + GST)
 
 
-def decide(market: dict, inp: Inputs, now: datetime | None = None) -> Plan:
+def decide(market: dict, inp: Inputs, now: datetime | None = None, pick: str | None = None) -> Plan:
     inp.clean()
     now = now or datetime.now(timezone.utc)
     ft, fp = market["fut_ticker"], market["fut_product"]
@@ -158,6 +159,11 @@ def decide(market: dict, inp: Inputs, now: datetime | None = None) -> Plan:
     plan = Plan("BLOCK", inp, entry, spot, fp.get("symbol", "BTCUSD"), fut_cv, fut_rate, fut_fees, step,
                 screened=screened)
     if fits:
+        if pick:
+            chosen = next((f for f in fits if f.symbol == pick), None)
+            if chosen:
+                fits.remove(chosen)
+                fits.insert(0, chosen)
         plan.best = fits[0]
         seen, alts = {fits[0].symbol}, []
         for f in fits[1:]:
@@ -166,6 +172,7 @@ def decide(market: dict, inp: Inputs, now: datetime | None = None) -> Plan:
                 alts.append(f)
         plan.alternatives = alts
         plan.state = "FULL_FLOOR" if fits[0].size_btc + 1e-9 >= inp.size_btc else "SMART_MIX"
+        plan.picked = bool(pick) and fits[0].symbol == pick
     elif floors:
         cheapest = min(floors, key=lambda f: f.loss_per_btc)
         smallest = cheapest.loss_per_btc * step * inp.usd_inr
