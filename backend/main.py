@@ -11,9 +11,21 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-import delta
-import engine
-from explain import explain
+
+def _load_env(path=Path(__file__).resolve().parent.parent / ".env"):
+    """Read KEY=value lines from .env (if present) without overriding real environment variables."""
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            k, sep, v = line.partition("=")
+            if sep and k.strip() and not k.lstrip().startswith("#"):
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_env()
+
+import delta  # noqa: E402  (reads settings loaded above)
+import engine  # noqa: E402
+from explain import explain  # noqa: E402
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Taillight Option Floor", docs_url="/api/docs", redoc_url=None)
