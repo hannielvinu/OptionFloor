@@ -27,9 +27,9 @@ class DeltaError(RuntimeError):
     pass
 
 
-def _get(path, params=None, timeout=10):
+def _get(path, params=None, timeout=10, base=None):
     try:
-        r = _s.get(DATA_URL + path, params=params, timeout=timeout)
+        r = _s.get((base or DATA_URL) + path, params=params, timeout=timeout)
         r.raise_for_status()
         j = r.json()
     except (requests.RequestException, ValueError) as e:
@@ -58,21 +58,24 @@ def _cached(key, ttl, fn):
         return val
 
 
-def _load_market():
-    fut_t = _get(f"/v2/tickers/{FUT_SYMBOL}")
-    fut_p = _get(f"/v2/products/{FUT_SYMBOL}")
+def _load_market(base=None):
+    fut_t = _get(f"/v2/tickers/{FUT_SYMBOL}", base=base)
+    fut_p = _get(f"/v2/products/{FUT_SYMBOL}", base=base)
     prods, ticks = {}, []
     for ct in ("put_options", "call_options"):
-        for p in _get("/v2/products", {"contract_types": ct, "states": "live"}):
+        for p in _get("/v2/products", {"contract_types": ct, "states": "live"}, base=base):
             if (p.get("underlying_asset") or {}).get("symbol", UNDERLYING) == UNDERLYING:
                 prods[p["symbol"]] = p
-        ticks += _get("/v2/tickers", {"contract_types": ct, "underlying_asset_symbols": UNDERLYING})
+        ticks += _get("/v2/tickers", {"contract_types": ct, "underlying_asset_symbols": UNDERLYING}, base=base)
     return {"fut_ticker": fut_t, "fut_product": fut_p, "opt_products": prods, "opt_tickers": ticks,
             "fetched_at": datetime.now(timezone.utc).isoformat(), "stale": False}
 
 
-def market(ttl=15):
-    return _cached("market", ttl, _load_market)
+def market(ttl=15, base=None):
+    """Option chain and futures quote. `base` reads another Delta venue (e.g. testnet) for order planning."""
+    if not base or base == DATA_URL:
+        return _cached("market", ttl, _load_market)
+    return _cached("market@" + base, ttl, lambda: _load_market(base))
 
 
 def candles(days=900):
