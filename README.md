@@ -20,7 +20,7 @@ A first-time trader on Delta is afraid of one crash day, and for good reason. St
 5. **Action:** two orders for Delta's API. **The floor goes first**, as fill-or-cancel; the trade is sent only if the floor filled completely.
 6. **Proof:** the same plan replayed on **Delta's worst real days** (from Delta's daily candles), plus a "what if BTC moves X%" slider and chart.
 
-Change any input and every number updates in milliseconds: the decision, the size, the floor, the replay and the Delta revenue. Judges can also **pick a different floor** card, or switch **Protected Mode** off to see what the same trade would have lost on Delta's worst days.
+Change any input and every number updates in milliseconds: the decision, the size, the floor, the replay and the Delta revenue. Judges can also **click any strike in the floor book**, or switch **Protected Mode** off to see what the same trade would have lost on Delta's worst days.
 
 ## Rules the engine follows
 - **Worst case ≤ your limit**, always, fees and GST included (unit-tested over a grid of sizes and limits).
