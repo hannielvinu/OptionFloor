@@ -84,9 +84,12 @@ def candles(days=900):
 
 
 # ---------------- signed calls (your own API key) ----------------
+_BLANK = {"", "none", "null", "-", "x", "na", "n/a"}
+
+
 def keys():
-    k, s = os.getenv("DELTA_API_KEY", ""), os.getenv("DELTA_API_SECRET", "")
-    return (k, s) if k and s else None
+    k, s = os.getenv("DELTA_API_KEY", "").strip(), os.getenv("DELTA_API_SECRET", "").strip()
+    return (k, s) if k.lower() not in _BLANK and s.lower() not in _BLANK else None
 
 
 def signed(method, path, params=None, body=None):

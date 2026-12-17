@@ -36,7 +36,9 @@ def _alts(plan: Plan):
 
 def explain(plan: Plan, timeout: float = 4.0):
     base = template_text(plan)
-    key = os.getenv("GROQ_API_KEY")
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if key.lower() in {"", "none", "null", "-"}:
+        key = ""
     if not key:
         return {"text": base, "source": "rules"}
     f, alts = facts(plan), _alts(plan)
