@@ -1,0 +1,120 @@
+"""Taillight Option Floor: web API and static front end."""
+from __future__ import annotations
+
+import threading
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+import delta
+import engine
+from explain import explain
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+app = FastAPI(title="Taillight Option Floor", docs_url="/api/docs", redoc_url=None)
+
+
+def _keep_warm():
+    """Refresh Delta's option chain in the background so a judge never waits for it."""
+    while True:
+        try:
+            delta.market(ttl=0)
+            delta.candles()
+        except delta.DeltaError:
+            pass
+        time.sleep(12)
+
+
+@app.on_event("startup")
+def _start():
+    threading.Thread(target=_keep_warm, daemon=True).start()
+
+
+class PlanIn(BaseModel):
+    side: str = "long"
+    size_btc: float = Field(0.05, gt=0)
+    max_loss_inr: float = Field(5000, gt=0)
+    usd_inr: float = Field(85, gt=0)
+    hold_hours: float = Field(24, gt=0)
+    cost_cap: float = Field(0.30, gt=0, le=1)
+    trades_per_month: int = Field(20, ge=1, le=1000)
+    explain: bool = True
+
+
+def _plan(body: PlanIn):
+    try:
+        m = delta.market()
+    except delta.DeltaError as e:
+        raise HTTPException(503, str(e))
+    inp = engine.Inputs(body.side, body.size_btc, body.max_loss_inr, body.usd_inr, body.hold_hours, body.cost_cap)
+    return m, engine.decide(m, inp)
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "time": time.time()}
+
+
+@app.get("/api/market")
+def market_summary():
+    try:
+        m = delta.market()
+    except delta.DeltaError as e:
+        raise HTTPException(503, str(e))
+    ft = m["fut_ticker"]
+    q = ft.get("quotes") or {}
+    expiries = sorted({p["settlement_time"] for p in m["opt_products"].values()})
+    return {"symbol": ft.get("symbol"), "mark": engine.num(ft.get("mark_price")),
+            "bid": engine.num(q.get("best_bid")), "ask": engine.num(q.get("best_ask")),
+            "change_24h": engine.num(ft.get("mark_change_24h")),
+            "fut_fee_rate": engine.num(m["fut_product"].get("taker_commission_rate")),
+            "options_live": len(m["opt_tickers"]), "expiries": expiries[:12],
+            "fetched_at": m["fetched_at"], "stale": m.get("stale", False)}
+
+
+@app.post("/api/plan")
+def plan(body: PlanIn):
+    t0 = time.time()
+    m, p = _plan(body)
+    try:
+        candles = delta.candles()
+    except delta.DeltaError:
+        candles = []
+    out = {"state": p.state, "reason": p.reason, "entry": p.entry, "spot": p.spot, "step": p.step,
+           "inputs": vars(p.inputs), "screened": p.screened,
+           "floor": engine.floor_json(p.best, p) if p.best else None,
+           "alternatives": [engine.floor_json(a, p) for a in p.alternatives],
+           "proof": engine.proof(p, candles), "delta_value": engine.delta_value(p, body.trades_per_month),
+           "orders": engine.order_legs(p), "fetched_at": m["fetched_at"], "stale": m.get("stale", False)}
+    out["explanation"] = explain(p) if body.explain else {"text": engine.template_text(p), "source": "rules"}
+    out["ms"] = int((time.time() - t0) * 1000)
+    return out
+
+
+@app.get("/api/key")
+def key():
+    return delta.key_status()
+
+
+@app.post("/api/execute")
+def execute(body: PlanIn):
+    _, p = _plan(body)
+    legs = engine.order_legs(p)
+    if not legs:
+        return {"sent": False, "message": "Blocked plans place no orders.", "log": []}
+    if not delta.keys():
+        return {"sent": False, "message": "No API key on the server: orders shown ready to send.", "log": [],
+                "orders": legs}
+    return {"sent": True, "endpoint": delta.TRADE_URL, "log": delta.send_legs(legs)}
+
+
+app.mount("/static", StaticFiles(directory=WEB), name="static")
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
