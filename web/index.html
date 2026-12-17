@@ -8,162 +8,169 @@
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-trade" viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5h16M4 10h11M4 15h16M4 20h8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12c3-6 6-6 9 0s6 6 9 0" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m11 12 9-9m-3 3 3 3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z M14 3v4h4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" fill="none"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.2 4.2-1.4 1.4-4.2-4.2A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z" fill="currentColor"/></symbol>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 3 10v11h6v-6h6v6h6V10l-9-7Z" fill="currentColor"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor"/></symbol>
-  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8l10-5Zm-7.6 8.8L12 15.6l7.6-3.8L22 13l-10 5-10-5 2.4-1.2Z" fill="currentColor"/></symbol>
-  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2v16Zm3-3 4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.3L7 16Z" fill="currentColor"/></symbol>
-  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
 </svg>
 
-<header class="hdr">
-  <div class="hdr-in">
-    <a class="logo" href="/"><img src="/static/icon.svg" alt="" width="28" height="28"><span>Taillight</span></a>
-    <div class="search" title="Live market from Delta Exchange India">
-      <svg class="ico"><use href="#i-search"/></svg>
-      <span class="s-sym" id="tk-sym">BTCUSD</span><span class="s-name">Bitcoin Perpetual · Delta Exchange India</span>
-      <span class="s-live"><span class="dot"></span>Live</span>
-    </div>
-    <nav class="hnav">
-      <a href="#trade" class="on">Trade</a><a href="#crashes">Crash days</a><a href="#delta">For Delta</a>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="side">
+    <a class="logo" href="/"><img src="/static/icon.svg" alt="" width="26" height="26"><b>Taillight</b></a>
+    <nav class="nav">
+      <a class="on" href="#trade" data-tab="plan"><svg><use href="#i-trade"/></svg>Trade</a>
+      <a href="#book" data-book="floors"><svg><use href="#i-book"/></svg>Floor book</a>
+      <a href="#bottom" data-tab="crash"><svg><use href="#i-bolt"/></svg>Crash replay</a>
+      <a href="#bottom" data-tab="whatif"><svg><use href="#i-wave"/></svg>What if</a>
+      <a href="#bottom" data-tab="delta"><svg><use href="#i-pie"/></svg>For Delta</a>
+      <div class="nav-h">Account</div>
+      <a href="#" id="nav-key"><svg><use href="#i-key"/></svg>API key <span class="st" id="key-st">check</span></a>
+      <div class="nav-h">Resources</div>
+      <a href="https://docs.delta.exchange" target="_blank" rel="noopener"><svg><use href="#i-doc"/></svg>Delta docs</a>
+      <a href="/api/docs" target="_blank" rel="noopener"><svg><use href="#i-code"/></svg>Our API</a>
+      <div class="nav-h">Intelligence</div>
+      <a href="#" id="nav-ai"><svg><use href="#i-spark"/></svg>Floor AI <span class="live">LIVE</span></a>
     </nav>
-    <button class="pill-blue" id="key-btn" type="button">Connect API</button>
-  </div>
-</header>
-
-<main class="grid" id="trade">
-  <div class="a-left">
-  <!-- MARKET -->
-  <section class="market">
-    <div class="m-head">
-      <div class="coin">₿</div>
-      <div class="m-title">
-        <div class="m-sub">Crypto · Perpetual futures</div>
-        <h1>Bitcoin · BTCUSD</h1>
-      </div>
-    </div>
-    <div class="m-price">
-      <span class="big" id="tk-px">—</span>
-      <span class="chg" id="tk-ch"></span>
-    </div>
-    <div class="m-meta muted" id="tk-meta">Loading live data from Delta…</div>
-    <svg id="spark" class="spark" viewBox="0 0 700 170" preserveAspectRatio="none" role="img" aria-label="Bitcoin price, last 60 days"></svg>
-    <div class="m-foot"><span class="tag">60D</span><span class="muted small">Delta daily candles</span><span class="muted small" id="fresh"></span></div>
-  </section>
-
-  <!-- FLOORS -->
-  <section id="floors">
-    <div class="sh"><h2>Floors that fit <span class="cnt" id="floor-count"></span></h2><span class="muted small" id="screened"></span></div>
-    <div class="rail" id="alts"></div>
-  </section>
-
-  <!-- CRASH DAYS -->
-  <section id="crashes">
-    <div class="sh"><h2>Delta's worst days</h2><span class="muted small">Open to low, Delta daily candles</span></div>
-    <p class="lead" id="proof-sum"></p>
-    <div class="cards" id="days"></div>
-  </section>
-
-  <!-- WHAT IF -->
-  <section class="a-whatif box" id="whatif">
-    <div class="sh"><h2>What if BTC moves</h2><b class="mv" id="move-lbl">−20%</b></div>
-    <input type="range" id="move" min="-30" max="30" step="1" value="-20" aria-label="BTC move, percent">
-    <div class="trio">
-      <div><span>Your size, no floor</span><b id="wi-a">—</b></div>
-      <div><span>Plan size, no floor</span><b id="wi-b">—</b></div>
-      <div class="hl"><span>With Taillight</span><b id="wi-c">—</b></div>
-    </div>
-    <svg id="chart" viewBox="0 0 640 230" role="img" aria-label="Profit and loss against BTC move"></svg>
-    <div class="legend"><span><i style="background:#E23D3D"></i>Your size, no floor</span><span><i style="background:#F2A33A"></i>Plan size, no floor</span><span><i style="background:#1652F0"></i>With Taillight</span><span><i class="dash"></i>Your limit</span></div>
-  </section>
-
-  </div>
-  <div class="a-right">
-  <!-- TICKET -->
-  <aside class="ticket a-ticket" aria-label="Order ticket">
-    <div class="t-tabs">
-      <button class="t-side long on" data-side="long" type="button">Long <b id="px-long">—</b></button>
-      <button class="t-side short" data-side="short" type="button">Short <b id="px-short">—</b></button>
-    </div>
-
-    <div class="field">
-      <div class="f-row"><label for="size-num">Size</label><span class="muted small" id="size-inr"></span></div>
-      <div class="amount"><input id="size-num" value="0.05" inputmode="decimal" aria-label="Size in BTC"><span>BTC</span></div>
-      <div class="chips" id="size-chips"><button data-v="0.01" type="button">0.01</button><button data-v="0.05" type="button">0.05</button><button data-v="0.1" type="button">0.1</button><button data-v="0.5" type="button">0.5</button></div>
-    </div>
-
-    <div class="field">
-      <div class="f-row"><label for="limit">Most I can lose</label></div>
-      <div class="amount"><span class="pre">₹</span><input id="limit" value="5,000" inputmode="numeric" aria-label="Most I can lose, rupees"></div>
-      <div class="chips" id="limit-chips"><button data-v="1000" type="button">₹1k</button><button data-v="5000" type="button">₹5k</button><button data-v="10000" type="button">₹10k</button><button data-v="25000" type="button">₹25k</button></div>
-    </div>
-
-    <div class="field">
-      <div class="f-row"><label>Hold for</label></div>
-      <div class="seg" id="hold">
-        <button data-h="6" type="button">6h</button><button data-h="24" class="on" type="button">1d</button><button data-h="72" type="button">3d</button><button data-h="168" type="button">1w</button>
-      </div>
-    </div>
-
-    <label class="pm">
-      <svg class="ico shield"><use href="#i-shield"/></svg>
-      <span><b>Protected Mode</b><em>Buys a floor so a crash can't pass your limit</em></span>
-      <input type="checkbox" id="protected" checked><i class="sw"></i>
-    </label>
-
-    <div class="sum" id="sum" aria-live="polite">
-      <div class="s-top"><span class="badge" id="badge">Checking…</span><span class="muted small" id="scan"></span></div>
-      <div class="s-big"><span class="muted small" id="worst-lbl">You can lose at most</span><b id="worst">—</b></div>
-      <dl>
-        <div><dt>Trade</dt><dd id="r-trade">—</dd></div>
-        <div><dt>Floor</dt><dd id="r-floor">—</dd></div>
-        <div><dt>Floor cost</dt><dd id="r-cost">—</dd></div>
-        <div><dt>Protected until</dt><dd id="r-exp">—</dd></div>
-      </dl>
-    </div>
-
-    <button class="cta" id="send" type="button">Place protected trade</button>
-    <p class="fine" id="send-note">Floor first. The trade is sent only if the floor fills.</p>
-
-    <div class="why">
-      <div class="why-h"><span class="ai">AI</span><b>Why this plan</b><span class="muted small" id="why-src"></span></div>
-      <p id="why">—</p>
-    </div>
-
-    <details class="more">
-      <summary>Settings and API orders <svg class="ico chev"><use href="#i-chev"/></svg></summary>
-      <div class="set">
-        <label>USD → INR<input id="fx" value="85" inputmode="decimal"></label>
-        <label>Floor cost cap<select id="cap"><option value="0.15">15% of limit</option><option value="0.2">20% of limit</option><option value="0.3" selected>30% of limit</option><option value="0.5">50% of limit</option></select></label>
-        <label>Trades / month<input id="tpm" value="20" inputmode="numeric"></label>
-      </div>
-      <div id="legs"></div>
-    </details>
-    <pre class="log" id="log" hidden></pre>
+    <div class="side-foot">Market data: Delta Exchange India public API. Orders: your API key.</div>
   </aside>
 
-  <!-- DELTA -->
-  <section class="a-delta box" id="delta">
-    <div class="sh"><h2>For Delta</h2><span class="muted small">From this plan, at Delta's own fee rates</span></div>
-    <div class="tiles" id="dv"></div>
-    <p class="fine" id="dv-note"></p>
-  </section>
+  <div class="main">
+    <!-- TOP BAR -->
+    <header class="top">
+      <label class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="Search markets… (BTCUSD)" aria-label="Search markets"></label>
+      <div class="top-r">
+        <button class="chip" id="ai-chip" type="button"><svg><use href="#i-spark"/></svg>AI Copilot<i class="g"></i></button>
+        <button class="chip" id="key-chip" type="button"><i id="key-dot"></i><span id="key-txt">Connect API</span></button>
+        <span class="clock m" id="clock">--:--:-- IST</span>
+      </div>
+    </header>
+
+    <main class="term" id="trade">
+      <!-- MARKET STRIP -->
+      <section class="panel strip">
+        <button class="pair" type="button"><span class="coin">₿</span><b id="pair">BTC/USD</b></button>
+        <div class="kv"><span>Mark</span><b class="m big" id="mk">—</b></div>
+        <div class="kv"><span>24H</span><b class="m" id="ch">—</b></div>
+        <div class="kv"><span>24H High</span><b class="m up" id="hi">—</b></div>
+        <div class="kv"><span>24H Low</span><b class="m dn" id="lo">—</b></div>
+        <div class="kv"><span>24H Volume</span><b class="m" id="vol">—</b></div>
+        <div class="kv"><span>Open Interest</span><b class="m" id="oi">—</b></div>
+        <div class="kv"><span>Live options</span><b class="m" id="nopt">—</b></div>
+      </section>
+
+      <!-- CHART -->
+      <section class="panel chart">
+        <div class="ph">
+          <div class="tabs sm" id="res"><button data-r="1h" class="on" type="button">1h</button><button data-r="4h" type="button">4h</button><button data-r="1d" type="button">1D</button></div>
+          <div class="lg"><span><i class="l-entry"></i>Entry</span><span><i class="l-floor"></i>Your floor</span><span><i class="l-lim"></i>Max-loss price</span></div>
+        </div>
+        <svg id="cv" viewBox="0 0 800 380" preserveAspectRatio="none" role="img" aria-label="BTCUSD candles from Delta"></svg>
+      </section>
+
+      <!-- FLOOR BOOK -->
+      <section class="panel book" id="book">
+        <div class="ph">
+          <div class="tabs sm" id="book-tabs"><button data-b="floors" class="on" type="button">Floors</button><button data-b="days" type="button">Crash days</button></div>
+          <span class="mut m" id="book-exp"></span>
+        </div>
+        <div class="bk-h" id="bk-h"><span>Strike</span><span>Cost ₹</span><span>Worst ₹</span></div>
+        <div class="bk" id="bk"></div>
+        <div class="bk-f mut" id="bk-f"></div>
+      </section>
+
+      <!-- ORDER PANEL -->
+      <aside class="panel order" aria-label="Order panel">
+        <div class="sides">
+          <button class="sd on" data-side="long" type="button">Long <span>▲</span></button>
+          <button class="sd" data-side="short" type="button">Short <span>▼</span></button>
+        </div>
+        <div class="tabs seg" id="hold"><button data-h="6" type="button">6h</button><button data-h="24" class="on" type="button">1 day</button><button data-h="72" type="button">3 days</button><button data-h="168" type="button">1 week</button></div>
+
+        <label class="fl">Entry price <span class="mut">live</span></label>
+        <div class="in ro"><b class="m" id="entry">—</b><span>USD</span></div>
+
+        <label class="fl" for="size">Size <span class="mut m" id="size-inr"></span></label>
+        <div class="in"><input class="m" id="size" value="0.05" inputmode="decimal"><span>BTC</span></div>
+        <div class="pills" id="size-p"><button data-v="0.01" type="button">0.01</button><button data-v="0.05" type="button">0.05</button><button data-v="0.1" type="button">0.1</button><button data-v="0.5" type="button">0.5</button></div>
+
+        <label class="fl" for="limit">Max loss <span class="mut">₹/$ <input class="fx m" id="fx" value="85" inputmode="decimal" aria-label="Rupees per dollar"></span></label>
+        <div class="in"><span class="pre">₹</span><input class="m" id="limit" value="5,000" inputmode="numeric"><span>INR</span></div>
+        <div class="pills" id="limit-p"><button data-v="1000" type="button">1k</button><button data-v="5000" type="button">5k</button><button data-v="10000" type="button">10k</button><button data-v="25000" type="button">25k</button></div>
+
+        <label class="fl">Floor cost cap <span class="mut m" id="cap-v">30% of max loss</span></label>
+        <input type="range" id="cap" min="5" max="60" step="5" value="30" aria-label="Floor cost cap">
+
+        <label class="tg"><span><svg><use href="#i-shield"/></svg>Protected Mode</span><input type="checkbox" id="prot" checked><i></i></label>
+
+        <dl class="sum" id="sum">
+          <div><dt>Decision</dt><dd><span class="badge" id="badge">…</span></dd></div>
+          <div><dt>Size</dt><dd class="m" id="s-size">—</dd></div>
+          <div><dt>Floor</dt><dd class="m" id="s-floor">—</dd></div>
+          <div><dt>Floor cost</dt><dd class="m" id="s-cost">—</dd></div>
+          <div><dt>Protected until</dt><dd class="m" id="s-exp">—</dd></div>
+          <div><dt>Fees (est.)</dt><dd class="m" id="s-fee">—</dd></div>
+          <div class="worst"><dt>Worst case</dt><dd class="m" id="s-worst">—</dd></div>
+        </dl>
+
+        <button class="ai-btn" id="ask" type="button"><svg><use href="#i-spark"/></svg>Ask AI why</button>
+        <div class="ai-box" id="ai-box" hidden><div class="ai-h"><b>Floor AI</b><span class="mut" id="ai-src"></span></div><p id="why"></p></div>
+
+        <button class="cta" id="send" type="button">Long ▲ protected</button>
+        <p class="fine" id="fine">Floor first. The trade goes only if the floor fills.</p>
+      </aside>
+
+      <!-- BOTTOM -->
+      <section class="panel bottom" id="bottom">
+        <div class="ph">
+          <div class="tabs sm" id="btabs">
+            <button data-t="plan" class="on" type="button">Order plan <span class="m">(2)</span></button>
+            <button data-t="crash" type="button">Crash replay</button>
+            <button data-t="whatif" type="button">What if</button>
+            <button data-t="delta" type="button">For Delta</button>
+          </div>
+          <span class="mut" id="b-note"></span>
+        </div>
+        <div class="tab" data-t="plan">
+          <div class="tbl" id="plan-t"></div>
+          <pre class="log m" id="log" hidden></pre>
+        </div>
+        <div class="tab" data-t="crash" hidden><div class="tbl" id="crash-t"></div></div>
+        <div class="tab" data-t="whatif" hidden>
+          <div class="wi">
+            <div class="wi-l">
+              <label class="fl">BTC moves <b class="m" id="mv-l">−20%</b></label>
+              <input type="range" id="mv" min="-30" max="30" step="1" value="-20" aria-label="BTC move">
+              <div class="wi-r"><span>Your size, no floor</span><b class="m" id="wa">—</b></div>
+              <div class="wi-r"><span>Plan size, no floor</span><b class="m" id="wb">—</b></div>
+              <div class="wi-r hl"><span>With Taillight</span><b class="m" id="wc">—</b></div>
+            </div>
+            <svg id="pl" viewBox="0 0 640 220" role="img" aria-label="Profit and loss against BTC move"></svg>
+          </div>
+        </div>
+        <div class="tab" data-t="delta" hidden><div class="tiles" id="dv"></div><p class="fine l" id="dv-n"></p></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span class="net"><i></i>Delta India</span><span class="m mut" id="f-time"></span>
+      <span class="fpill">Top markets</span>
+      <div class="tape" id="tape"></div>
+    </footer>
   </div>
-</main>
-
-<nav class="tabbar" aria-label="Sections">
-  <a href="#trade"><svg class="ico"><use href="#i-home"/></svg>Trade</a>
-  <a href="#floors"><svg class="ico"><use href="#i-layers"/></svg>Floors</a>
-  <a href="#crashes"><svg class="ico"><use href="#i-bolt"/></svg>Crashes</a>
-  <a href="#delta"><svg class="ico"><use href="#i-chart"/></svg>Delta</a>
-</nav>
-
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="/static/app.js"></script>
 </body>
