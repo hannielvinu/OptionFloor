@@ -50,7 +50,7 @@
   <div class="main">
     <!-- TOP BAR -->
     <header class="top">
-      <label class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="Search markets… (BTCUSD)" aria-label="Search markets"></label>
+      <p class="tagline"><b>Set the most you can lose.</b> Taillight puts a real option floor under your BTC trade on Delta.</p>
       <div class="top-r">
         <button class="chip" id="ai-chip" type="button"><svg><use href="#i-spark"/></svg>AI Copilot<i class="g"></i></button>
         <button class="chip" id="key-chip" type="button"><i id="key-dot"></i><span id="key-txt">Connect API</span></button>
@@ -121,6 +121,7 @@
           <div><dt>Floor</dt><dd class="m" id="s-floor">—</dd></div>
           <div><dt>Floor cost</dt><dd class="m" id="s-cost">—</dd></div>
           <div><dt>Protected until</dt><dd class="m" id="s-exp">—</dd></div>
+          <div><dt>Chance it pays</dt><dd class="m" id="s-odds">—</dd></div>
           <div><dt>Fees (est.)</dt><dd class="m" id="s-fee">—</dd></div>
           <div class="worst"><dt>Worst case</dt><dd class="m" id="s-worst">—</dd></div>
         </dl>
@@ -147,7 +148,7 @@
           <div class="tbl" id="plan-t"></div>
           <pre class="log m" id="log" hidden></pre>
         </div>
-        <div class="tab" data-t="crash" hidden><div class="tbl" id="crash-t"></div></div>
+        <div class="tab" data-t="crash" hidden><div class="bt" id="bt"></div><div class="tbl" id="crash-t"></div></div>
         <div class="tab" data-t="whatif" hidden>
           <div class="wi">
             <div class="wi-l">
@@ -160,7 +161,7 @@
             <svg id="pl" viewBox="0 0 640 220" role="img" aria-label="Profit and loss against BTC move"></svg>
           </div>
         </div>
-        <div class="tab" data-t="delta" hidden><div class="tiles" id="dv"></div><p class="fine l" id="dv-n"></p></div>
+        <div class="tab" data-t="delta" hidden><div class="scale"><label for="traders">If this many traders use Protected Mode</label><input id="traders" type="number" min="1" max="1000000" step="100" value="1000" inputmode="numeric"><span class="mut">traders, 20 protected trades a month each</span><b class="m" id="scale-v">—</b></div><div class="tiles" id="dv"></div><p class="fine l" id="dv-n"></p></div>
       </section>
     </main>
 
