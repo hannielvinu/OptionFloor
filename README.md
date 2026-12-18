@@ -11,7 +11,7 @@ For a 0.05 BTC long, a ₹5,000 max loss and a 1-day hold (live run, 18 Dec 2026
 
 | | Without a floor | With Taillight |
 |---|---|---|
-| Days in Delta's history (900 days, Jul 2024 to Dec 2026) that break the ₹5,000 limit | **231** | **0** |
+| Days in Delta's history (900 days, Jul 2024 to Dec 2026) that break the ₹5,000 limit | **232** | **0** |
 | Worst day (4 Dec 2026, BTC −21.0% open to low) | −₹40,187 | −₹4,909 |
 | Max loss known before the trade, fees and 18% GST included | No | Yes |
 | Live orders on Delta (testnet, team's own key) | — | Floor filled in full (HTTP 200), **then** the trade (HTTP 200) |
