@@ -234,6 +234,64 @@ def proof(plan: Plan, candles: list):
     return {"days": days, "breaches_without": breaches, "within_with": held, "n": len(days), "curve": curve}
 
 
+def _ncdf(x: float) -> float:
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def backtest(plan: Plan, candles: list):
+    """Replay the plan on every holding window in Delta's daily BTC history, and price the floor two ways:
+    from history (how often BTC ended past the strike) and from the market (the option's implied volatility)."""
+    inp, r, f = plan.inputs, plan.inputs.usd_inr, plan.best
+    rows = sorted((k for k in candles if num(k.get("open")) > 0), key=lambda k: int(k["time"]))
+    k = max(1, math.ceil(inp.hold_hours / 24))
+    if len(rows) < k + 30:
+        return None
+    long = inp.side == "long"
+    size = plan.size or 0
+    n = br_no = br_with = touch = ends = 0
+    worst_no = worst_with = 0.0
+    payoff = 0.0
+    m_k = (f.strike / plan.entry - 1) if f else None
+    for i in range(len(rows) - k + 1):
+        win = rows[i:i + k]
+        o = num(win[0]["open"])
+        adverse = (min(num(c["low"]) for c in win) / o - 1) if long else (max(num(c["high"]) for c in win) / o - 1)
+        end = num(win[-1]["close"]) / o - 1
+        n += 1
+        no = pnl(plan, adverse, inp.size_btc, False) * r
+        worst_no = min(worst_no, no)
+        if -no > inp.max_loss_inr:
+            br_no += 1
+        if f:
+            w = pnl(plan, adverse, size, True) * r
+            worst_with = min(worst_with, w)
+            if -w > inp.max_loss_inr + 1:
+                br_with += 1
+            if (adverse <= m_k) if long else (adverse >= m_k):
+                touch += 1
+            s_end = plan.entry * (1 + end)
+            pay = max(f.strike - s_end, 0) if long else max(s_end - f.strike, 0)
+            payoff += pay
+            if pay > 0:
+                ends += 1
+    first = datetime.fromtimestamp(int(rows[0]["time"]), IST).strftime("%d %b %Y")
+    last = datetime.fromtimestamp(int(rows[-1]["time"]), IST).strftime("%d %b %Y")
+    out = {"windows": n, "hold_days": k, "from": first, "to": last,
+           "breaches_without": br_no, "breaches_without_pct": 100 * br_no / n, "worst_without_inr": worst_no,
+           "breaches_with": br_with if f else None, "worst_with_inr": worst_with if f else None,
+           "touch_pct": None, "pays_pct_history": None, "pays_pct_market": None,
+           "history_value_usd": None, "price_usd": None}
+    if f:
+        out.update(touch_pct=100 * touch / n, pays_pct_history=100 * ends / n,
+                   history_value_usd=payoff / n, price_usd=f.ask)
+        if f.mark_iv:
+            t = k / 365
+            sig = f.mark_iv * math.sqrt(t)
+            d2 = (math.log(plan.entry / f.strike) - 0.5 * sig * sig) / sig
+            out["pays_pct_market"] = 100 * (_ncdf(-d2) if long else _ncdf(d2))
+    return out
+
+
 def delta_value(plan: Plan, trades_per_month: int = 20):
     f, r = plan.best, plan.inputs.usd_inr
     if not f:
@@ -280,7 +338,15 @@ def facts(plan: Plan):
                     "expiry": f.expiry.astimezone(IST).strftime("%d %b %I:%M %p"),
                     "worst_loss_inr": round(f.worst_loss * r), "floor_cost_inr": round(f.hedge_cost * r),
                     "floor_cost_pct_of_limit": round(100 * f.hedge_cost * r / inp.max_loss_inr),
+                    "floor_cost_cap_inr": round(inp.cost_cap * inp.max_loss_inr),
                     "iv_pct": round(100 * f.mark_iv) if f.mark_iv else None})
+        pct = out["floor_cost_pct_of_limit"]
+        out["price_verdict"] = "cheap" if pct < 15 else "fair" if pct < 25 else "on the expensive side"
+        bt = getattr(plan, "history", None)
+        if bt and bt.get("breaches_with") is not None:
+            out.update({"history_days": bt["windows"], "history_days_broken_without_floor": bt["breaches_without"],
+                        "history_days_broken_with_floor": bt["breaches_with"],
+                        "chance_floor_pays_history_pct": round(bt["pays_pct_history"])})
     else:
         out["reason"] = plan.reason
     return out
@@ -293,12 +359,14 @@ def template_text(plan: Plan):
     head = ("Full floor: your whole trade is protected." if plan.state == "FULL_FLOOR" else
             f"Smart mix: protecting all {plan.inputs.size_btc:g} BTC would break your limit or overpay, "
             f"so the plan trades {f['plan_btc']:g} BTC with a floor.")
-    price = ("cheap" if f["floor_cost_pct_of_limit"] < 15 else "fair" if f["floor_cost_pct_of_limit"] < 25
-             else "on the expensive side")
+    price = f["price_verdict"]
     return (f"{head} If BTC crashes, the most you lose is ₹{f['worst_loss_inr']:,}, inside your "
             f"₹{f['limit_inr']:,} limit. The floor costs ₹{f['floor_cost_inr']:,}, "
             f"{f['floor_cost_pct_of_limit']}% of your limit, which is {price}. "
-            f"It protects you until {f['expiry']} IST; roll it or close the trade before then.")
+            f"It protects you until {f['expiry']} IST; roll it or close the trade before then."
+            + (f" On {f['history_days']:,} days of Delta history, this trade without a floor broke your limit on "
+               f"{f['history_days_broken_without_floor']:,} days; with the floor, on {f['history_days_broken_with_floor']}."
+               if "history_days" in f else ""))
 
 
 def order_legs(plan: Plan):
