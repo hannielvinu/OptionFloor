@@ -94,3 +94,26 @@ def test_order_legs_floor_first():
 def test_bad_inputs_are_clamped():
     p = plan(size_btc=-5, max_loss_inr="abc", usd_inr=0)
     assert p.inputs.size_btc >= 0.001 and p.inputs.max_loss_inr > 0 and p.inputs.usd_inr >= 1
+
+
+def _candles(moves, start=45000.0):
+    t0, out, px = 1_700_000_000, [], start
+    for i, m in enumerate(moves):
+        lo = px * (1 + min(m, 0)); hi = px * (1 + max(m, 0))
+        out.append({"time": t0 + i * 86400, "open": px, "high": hi, "low": lo, "close": px * (1 + m)})
+    return out
+
+
+def test_backtest_floor_keeps_every_day_inside_limit():
+    p = plan(size_btc=0.05, max_loss_inr=5000)
+    days = _candles([-0.2, 0.05, -0.1, 0.02, -0.15] * 20)
+    bt = engine.backtest(p, days)
+    assert bt["windows"] == 100
+    assert bt["breaches_without"] > 0
+    assert bt["breaches_with"] == 0
+    assert 0 <= bt["pays_pct_history"] <= 100
+    assert bt["pays_pct_market"] is None or 0 <= bt["pays_pct_market"] <= 100
+
+
+def test_backtest_needs_enough_history():
+    assert engine.backtest(plan(), _candles([0.01] * 5)) is None
