@@ -127,11 +127,12 @@ def plan(body: PlanIn):
         candles = delta.candles()
     except delta.DeltaError:
         candles = []
+    p.history = engine.backtest(p, candles)
     out = {"state": p.state, "reason": p.reason, "entry": p.entry, "spot": p.spot, "step": p.step,
            "inputs": vars(p.inputs), "screened": p.screened, "picked": p.picked,
            "floor": engine.floor_json(p.best, p) if p.best else None,
            "alternatives": [engine.floor_json(a, p) for a in p.alternatives],
-           "proof": engine.proof(p, candles), "delta_value": engine.delta_value(p, body.trades_per_month),
+           "proof": engine.proof(p, candles), "backtest": p.history, "delta_value": engine.delta_value(p, body.trades_per_month),
            "orders": engine.order_legs(p), "book": _book(p),
            "fetched_at": m["fetched_at"], "stale": m.get("stale", False)}
     out["explanation"] = explain(p) if body.explain else {"text": engine.template_text(p), "source": "rules"}
