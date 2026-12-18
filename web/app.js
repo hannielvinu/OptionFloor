@@ -156,6 +156,8 @@ function render() {
     $("s-floor").textContent = f ? `${f.kind === "put" ? "Put" : "Call"} ${usd(f.strike)}` : "—";
     $("s-cost").textContent = f ? `${inr(f.hedge_cost_inr)} · ${f.hedge_share_pct.toFixed(0)}%` : "—";
     $("s-exp").textContent = f ? `${f.expiry_ist.replace(" IST", "").replace(", ", " ")} · ${f.hours_left.toFixed(0)}h` : "—";
+    const bt = p.backtest;
+    $("s-odds").textContent = f && bt && bt.pays_pct_history != null ? `${bt.pays_pct_history.toFixed(0)}% history · ${bt.pays_pct_market != null ? bt.pays_pct_market.toFixed(0) + "% market" : "—"}` : "—";
     $("s-fee").textContent = v ? inr(v.per_trade_inr * 1.18) : "—";
     $("s-worst").textContent = f ? inr(f.worst_loss_inr) : "No safe plan"; $("s-worst").className = "m " + (f ? "up" : "dn");
     $("send").disabled = !f; $("send").textContent = f ? `${sideWord} protected` : "Blocked";
@@ -220,6 +222,12 @@ function renderCrash() {
   h += `<div class="tr sumr ${on ? "" : "red"}" style="${cols}"><span style="grid-column:1/-1">No floor breaks ${inr(lim)} on ${pr.breaches_without}/${pr.n} days${on ? ` · with Taillight, inside on ${pr.within_with}/${pr.n}` : ""}</span></div>`;
   h += pr.days.map((d) => `<div class="tr m" style="${cols}"><span>${d.date}</span><span class="r mut">${pct(d.move)}</span><span class="r dn">${inr(d.asked_no_floor, true)}</span><span class="r">${p.floor ? inr(d.same_no_floor, true) : "—"}</span><span class="r" style="color:var(--bl)">${on ? inr(d.with_floor, true) : "—"}</span><span class="r">${-d.asked_no_floor > lim ? '<span class="pill-s ps-bad">breached</span>' : '<span class="pill-s ps-ok">inside</span>'}</span></div>`).join("");
   $("crash-t").innerHTML = h;
+  const bt = p.backtest;
+  $("bt").innerHTML = !bt ? "" : `
+    <div><span>Every ${bt.hold_days === 1 ? "day" : bt.hold_days + "-day hold"} in Delta's history</span><b>${bt.windows.toLocaleString("en-IN")}</b><em>${bt.from} to ${bt.to}</em></div>
+    <div><span>No floor: limit broken</span><b class="dn">${bt.breaches_without} · ${bt.breaches_without_pct.toFixed(0)}%</b><em>worst ${inr(bt.worst_without_inr, true)}</em></div>
+    <div class="hl"><span>With Taillight: limit broken</span><b style="color:var(--bl)">${on && bt.breaches_with != null ? bt.breaches_with : "—"}</b><em>${on && bt.worst_with_inr != null ? "worst " + inr(bt.worst_with_inr, true) : "Protected Mode off"}</em></div>
+    <div><span>Chance the floor pays</span><b>${bt.pays_pct_history != null ? bt.pays_pct_history.toFixed(0) + "%" : "—"}</b><em>${bt.pays_pct_market != null ? "history · market odds " + bt.pays_pct_market.toFixed(0) + "% (from IV)" : "history"}</em></div>`;
 }
 
 function renderWhatIf() {
@@ -244,8 +252,10 @@ function renderWhatIf() {
 }
 
 function renderDelta() {
+  if (!S.plan) return;
   const p = S.plan, v = p.delta_value, pr = p.proof;
   if (!v || !prot()) {
+    $("scale-v").textContent = "—";
     $("dv").innerHTML = `<div class="tile"><span>Orders now</span><b>0</b><em>${prot() ? "plan blocked: the trader keeps their money" : "Protected Mode off"}</em></div>
       <div class="tile"><span>Worst days that break the limit</span><b>${pr.breaches_without}/${pr.n}</b><em>without a floor</em></div>`;
     $("dv-n").textContent = "A trader who blows through their own limit on a crash day tends to stop trading. Blocking or resizing keeps them on Delta.";
@@ -257,7 +267,9 @@ function renderDelta() {
     <div class="tile"><span>Fees per protected trade</span><b>${inr(v.per_trade_inr)}</b><em>${inr(v.futures_fee_inr)} futures + ${inr(v.option_fee_inr)} option</em></div>
     <div class="tile hl"><span>Fees a month, one trader</span><b>${inr(v.per_month_inr)}</b><em>at ${v.trades_per_month} protected trades</em></div>
     <div class="tile"><span>Futures volume per trade</span><b>${inr(v.futures_notional_inr)}</b><em>kept on Delta, not wiped out</em></div>
-    <div class="tile"><span>Worst days survived</span><b>${pr.within_with}/${pr.n}</b><em>vs ${pr.n - pr.breaches_without}/${pr.n} without a floor</em></div>`;
+    ${p.backtest && p.backtest.breaches_with != null ? `<div class="tile"><span>Days kept inside the limit</span><b>${(p.backtest.windows - p.backtest.breaches_with).toLocaleString("en-IN")}/${p.backtest.windows.toLocaleString("en-IN")}</b><em>vs ${(p.backtest.windows - p.backtest.breaches_without).toLocaleString("en-IN")} without a floor (Delta history)</em></div>` : `<div class="tile"><span>Worst days survived</span><b>${pr.within_with}/${pr.n}</b><em>vs ${pr.n - pr.breaches_without}/${pr.n} without a floor</em></div>`}`;
+  const n = Math.max(1, Math.min(1e6, Number($("traders").value) || 1));
+  $("scale-v").textContent = `${inr(v.per_month_inr * n)} a month in Delta fees`;
   $("dv-n").textContent = "All fees use the rates Delta's API returns for each contract (before GST). Built only on Delta's existing public and order APIs: no new infrastructure.";
 }
 
@@ -334,7 +346,7 @@ $("nav-ai").addEventListener("click", (e) => { e.preventDefault(); openAI(); });
 $("key-chip").addEventListener("click", checkKey);
 $("nav-key").addEventListener("click", (e) => { e.preventDefault(); checkKey(); });
 $("send").addEventListener("click", () => send());
-$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") toast("This prototype protects BTC trades on Delta. The same engine works for ETH options next."); });
+$("traders").addEventListener("input", renderDelta);
 
 fmtLimit(); mark("#size-p button", "v", 0.05); tick();
 loadMarket(); loadTape(); loadCandles(); schedule(0);
